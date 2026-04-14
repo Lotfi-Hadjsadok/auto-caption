@@ -1,0 +1,72 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "darwin", "darwin-arm64"]
+  output        = "../generated/prisma-client"
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  name          String
+  status        String    @default("idle")
+  videoPath     String
+  audioPath     String?
+  captionsPath  String?
+  captionLanguage String?
+  duration      Float?
+  thumbnailPath String?
+  errorMessage  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  renders       Render[]
+  captions      Caption[]
+}
+
+model Caption {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  segmentIndex Int
+  startTime    Float
+  endTime      Float
+  text         String
+  words        String
+  createdAt    DateTime @default(now())
+}
+
+model Render {
+  id           String    @id @default(cuid())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status       String    @default("pending")
+  style        String
+  ratio        String    @default("source")
+  outputPath   String?
+  progress     Float     @default(0)
+  errorMessage String?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model Settings {
+  id                       String  @id @default("singleton")
+  deepgramApiKey           String?
+  openaiApiKey             String?
+  geminiApiKey             String?
+  defaultStyle             String  @default("tiktok")
+  /// Last used video / caption language (ISO-ish code) for new caption runs
+  defaultCaptionLanguage   String?
+  /// Last used transcription backend: deepgram | whisper
+  defaultTranscriptionModel String?
+  outputDir                String?
+  maxConcurrentRenders     Int     @default(1)
+  // First detected Chrome / Edge / Brave / Chromium when true
+  useSystemChromeForRender Boolean @default(false)
+  // Full path to a Chromium-based executable; overrides system toggle when set
+  chromeExecutablePath     String?
+}

@@ -1,0 +1,24 @@
+# Build output
+.vite/
+out/
+remotion-bundle/
+dist/
+generated/
+
+# Database
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+dev.db
+
+# Dependencies
+node_modules/
+
+# OS
+.DS_Store
+*.log
+
+# Env
+.env
+.env.local
