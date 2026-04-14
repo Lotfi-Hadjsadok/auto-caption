@@ -1,6 +1,6 @@
 import fs from "fs";
 import OpenAI from "openai";
-import { getPrisma } from "../db/client.js";
+import { getOpenaiApiKey } from "../config/api-keys.js";
 
 const LANGUAGE_ALIASES = {
   arabic: "ar",
@@ -35,7 +35,7 @@ function normalizeLanguage(language = "en") {
 }
 
 function getClient() {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = getOpenaiApiKey().trim();
   if (!apiKey) throw new Error("OpenAI API key is not configured");
   return new OpenAI({ apiKey });
 }
@@ -87,11 +87,4 @@ export async function transcribeAudio(audioPath, language = "en") {
     duration,
     segments: [{ start: 0, end: duration, text: transcript }],
   };
-}
-
-export async function loadApiKey() {
-  const db = getPrisma();
-  const settings = await db.settings.findUnique({ where: { id: "singleton" } });
-  const key = settings?.openaiApiKey?.trim();
-  if (key) process.env.OPENAI_API_KEY = key;
 }

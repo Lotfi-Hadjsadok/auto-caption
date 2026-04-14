@@ -1,6 +1,7 @@
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  // Runtime URL is set in code (user data dir). This placeholder is only for `prisma generate`.
+  url      = "file:./dev.db"
 }
 
 generator client {

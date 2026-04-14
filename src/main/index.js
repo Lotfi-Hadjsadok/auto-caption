@@ -3,6 +3,7 @@ import path from "path";
 import started from "electron-squirrel-startup";
 import { runMigrations } from "./db/migrate.js";
 import { disconnectPrisma } from "./db/client.js";
+import { loadApiKeysFromDatabase } from "./config/api-keys.js";
 import { registerProjectHandlers } from "./ipc/projects.js";
 import { registerProcessingHandlers } from "./ipc/processing.js";
 import { registerRenderHandlers } from "./ipc/render.js";
@@ -100,6 +101,11 @@ app.whenReady().then(async () => {
     await runMigrations();
   } catch (err) {
     console.error("Migration failed (non-fatal):", err.message);
+  }
+  try {
+    await loadApiKeysFromDatabase();
+  } catch (err) {
+    console.error("API key load failed (non-fatal):", err.message);
   }
   buildMenu();
   await createWindow();

@@ -80,7 +80,11 @@ export async function renderVideo({
 
   const binariesDirectory = getCompositorBinariesDirectory();
 
-  log("Starting render pipeline (Remotion logs also print in this terminal).");
+  log(
+    app.isPackaged
+      ? "Starting render pipeline…"
+      : "Starting render pipeline (Remotion logs also print in this terminal).",
+  );
   log(`Browser: ${browserLabel}`);
   report(1, { phase: "browser" });
 

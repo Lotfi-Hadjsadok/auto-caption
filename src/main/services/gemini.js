@@ -1,5 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { getPrisma } from "../db/client.js";
+import { getGeminiApiKey } from "../config/api-keys.js";
 
 const CHUNK_SIZE = 150;
 
@@ -16,20 +16,13 @@ Input: ["word1", "word2", ...]
 Output: ["corrected1", "corrected2", ...]`;
 
 function getClient() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = getGeminiApiKey().trim();
   if (!apiKey) throw new Error("Gemini API key is not configured");
   return new GoogleGenerativeAI(apiKey);
 }
 
-export async function loadApiKey() {
-  const db = getPrisma();
-  const settings = await db.settings.findUnique({ where: { id: "singleton" } });
-  const key = settings?.geminiApiKey?.trim();
-  if (key) process.env.GEMINI_API_KEY = key;
-}
-
 export function isConfigured() {
-  return Boolean(process.env.GEMINI_API_KEY?.trim());
+  return Boolean(getGeminiApiKey().trim());
 }
 
 async function cleanChunk(model, words) {

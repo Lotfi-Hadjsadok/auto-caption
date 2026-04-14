@@ -309,8 +309,15 @@ export default function Export() {
             {renderLogs.length > 0 && (
               <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/50">
                 <p className="border-b border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-medium text-white/45">
-                  Render log (
-                  <span className="font-mono text-white/60">npm start</span> terminal)
+                  Render log
+                  {api.isPackaged === false ? (
+                    <>
+                      {' '}
+                      (<span className="font-mono text-white/60">npm start</span> terminal)
+                    </>
+                  ) : (
+                    ' (technical details)'
+                  )}
                 </p>
                 <pre
                   ref={logScrollRef}

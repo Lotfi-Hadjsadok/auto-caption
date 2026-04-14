@@ -1,7 +1,8 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { app } from "electron";
 import ffmpegStatic from "ffmpeg-static";
 
 const require = createRequire(import.meta.url);
@@ -24,43 +25,11 @@ function ffmpegInstallerPath() {
   }
 }
 
-/** Dev-only: use Homebrew/PATH ffmpeg when bundled binaries misbehave locally */
-function devSystemFfmpegPath() {
-  if (process.env.DEV_USE_SYSTEM_FFMPEG !== "1") return null;
-  if (process.platform !== "darwin") return null;
-  const brewCandidates = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"];
-  for (const p of brewCandidates) {
-    if (existsSync(p)) return p;
-  }
-  try {
-    const fromPath = execFileSync("/usr/bin/which", ["ffmpeg"], {
-      encoding: "utf8",
-    })
-      .trim()
-      .split("\n")[0];
-    if (fromPath && existsSync(fromPath)) return fromPath;
-  } catch {
-    // ignore
-  }
-  return null;
-}
-
 /**
  * Shipped app users get ffmpeg from @ffmpeg-installer (per-platform binary in
  * node_modules) or ffmpeg-static as last resort — no manual install.
  */
 function ffmpegBin() {
-  const fromEnv = process.env.FFMPEG_BIN || process.env.FFMPEG_PATH;
-  if (fromEnv) {
-    if (!existsSync(fromEnv)) {
-      throw new Error(`ffmpeg not found at FFMPEG_BIN/FFMPEG_PATH: ${fromEnv}`);
-    }
-    return fromEnv;
-  }
-
-  const dev = devSystemFfmpegPath();
-  if (dev) return dev;
-
   const installer = unpackedAsarBinaryPath(ffmpegInstallerPath());
   if (installer && existsSync(installer)) return installer;
 
@@ -69,9 +38,11 @@ function ffmpegBin() {
   );
   if (staticPath && existsSync(staticPath)) return staticPath;
 
-  throw new Error(
-    "ffmpeg binary not found. Run npm install, or set FFMPEG_BIN to a ffmpeg executable.",
-  );
+  const devHint =
+    app.isPackaged === true
+      ? "Reinstall the application, or contact support if the problem continues."
+      : "Run npm install in the project folder to install bundled ffmpeg.";
+  throw new Error(`Video engine (ffmpeg) not found. ${devHint}`);
 }
 
 /**

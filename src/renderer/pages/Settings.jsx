@@ -194,12 +194,6 @@ export default function Settings() {
 
             <TabsContent value="render" forceMount className="data-[state=inactive]:hidden">
               <div className="flex flex-col gap-4">
-                {settings.envBrowserOverride && (
-                  <p className="text-amber-400/90 text-xs rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-                    <span className="font-medium">REMOTION_BROWSER_EXECUTABLE</span> (or{' '}
-                    <span className="font-medium">AUTO_CAPTIONS_BROWSER</span>) is set — it overrides the options below.
-                  </p>
-                )}
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"

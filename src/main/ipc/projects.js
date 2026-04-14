@@ -9,6 +9,7 @@ import {
   buildCaptionsPayloadFromDb,
   saveCaptionsFile,
 } from "../services/captions.js";
+import { setApiKeysFromSettingsRow } from "../config/api-keys.js";
 
 async function syncProjectCaptionsFile(db, projectId) {
   const project = await db.project.findUnique({ where: { id: projectId } });
@@ -241,13 +242,10 @@ export function registerProjectHandlers(mainWindow) {
       create: { id: "singleton" },
       update: {},
     });
+    setApiKeysFromSettingsRow(row);
     return {
       ...row,
       detectedChromePath: findInstalledChromiumExecutable(),
-      envBrowserOverride: Boolean(
-        process.env.REMOTION_BROWSER_EXECUTABLE?.trim() ||
-        process.env.AUTO_CAPTIONS_BROWSER?.trim(),
-      ),
     };
   });
 
@@ -257,20 +255,13 @@ export function registerProjectHandlers(mainWindow) {
 
   ipcMain.handle("settings:update", async (_, data) => {
     const db = getPrisma();
-    if ("deepgramApiKey" in data) {
-      process.env.DEEPGRAM_API_KEY = data.deepgramApiKey?.trim() || "";
-    }
-    if ("openaiApiKey" in data) {
-      process.env.OPENAI_API_KEY = data.openaiApiKey?.trim() || "";
-    }
-    if ("geminiApiKey" in data) {
-      process.env.GEMINI_API_KEY = data.geminiApiKey?.trim() || "";
-    }
-    const { detectedChromePath: _d, envBrowserOverride: _e, ...persist } = data;
-    return db.settings.upsert({
+    const { detectedChromePath: _d, ...persist } = data;
+    const row = await db.settings.upsert({
       where: { id: "singleton" },
       create: { id: "singleton", ...persist },
       update: persist,
     });
+    setApiKeysFromSettingsRow(row);
+    return row;
   });
 }

@@ -9,6 +9,7 @@ module.exports = {
         "**/generated/prisma-client/**",
         "**/node_modules/ffmpeg-static/**",
         "**/node_modules/@ffmpeg-installer/**",
+        "**/node_modules/@remotion/compositor-*/**",
       ],
     },
     extraResource: [path.join(__dirname, "remotion-bundle")],

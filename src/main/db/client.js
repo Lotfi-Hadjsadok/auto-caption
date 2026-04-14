@@ -4,11 +4,20 @@ import path from "path";
 
 let prisma;
 
+function databaseUrl() {
+  const dbPath = path.join(app.getPath("userData"), "app.db");
+  return `file:${dbPath}`;
+}
+
 export function getPrisma() {
   if (!prisma) {
-    const dbPath = path.join(app.getPath("userData"), "app.db");
-    process.env.DATABASE_URL = `file:${dbPath}`;
-    prisma = new Prisma.PrismaClient();
+    prisma = new Prisma.PrismaClient({
+      datasources: {
+        db: {
+          url: databaseUrl(),
+        },
+      },
+    });
   }
   return prisma;
 }

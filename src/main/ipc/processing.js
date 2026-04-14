@@ -3,14 +3,11 @@ import { getPrisma } from "../db/client.js";
 import { projectFilePath } from "../services/storage.js";
 import { wipeProjectDerivedArtifacts } from "../services/project-cleanup.js";
 import { extractAudio, extractThumbnail } from "../services/ffmpeg.js";
-import { transcribeAudio, loadApiKey } from "../services/deepgram.js";
-import {
-  transcribeAudio as transcribeWithWhisper,
-  loadApiKey as loadOpenAiApiKey,
-} from "../services/whisper.js";
+import { loadApiKeysFromDatabase } from "../config/api-keys.js";
+import { transcribeAudio } from "../services/deepgram.js";
+import { transcribeAudio as transcribeWithWhisper } from "../services/whisper.js";
 import {
   cleanTranscriptWords,
-  loadApiKey as loadGeminiApiKey,
   isConfigured as isGeminiConfigured,
 } from "../services/gemini.js";
 import {
@@ -39,9 +36,7 @@ export function registerProcessingHandlers(mainWindow) {
 
       return processingQueue.enqueue(projectId, async () => {
         try {
-          await loadApiKey();
-          await loadOpenAiApiKey();
-          await loadGeminiApiKey();
+          await loadApiKeysFromDatabase();
 
           const project = await db.project.findUnique({
             where: { id: projectId },

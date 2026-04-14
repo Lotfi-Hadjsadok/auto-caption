@@ -4,6 +4,8 @@ const { pathToFileURL } = require("node:url");
 const api = {
   /** `darwin` | `win32` | `linux` — for layout safe zones (e.g. macOS traffic lights). */
   platform: process.platform,
+  /** False when running from source (`npm start`); true for installed `.app` / packaged builds. */
+  isPackaged: process.defaultApp !== true,
   pathToFileURL: (filePath) => {
     if (!filePath || typeof filePath !== "string") return "";
     try {

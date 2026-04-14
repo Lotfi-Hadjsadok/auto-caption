@@ -1,6 +1,6 @@
 import fs from "fs";
 import { DeepgramClient } from "@deepgram/sdk";
-import { getPrisma } from "../db/client.js";
+import { getDeepgramApiKey } from "../config/api-keys.js";
 
 const LANGUAGE_ALIASES = {
   arabic: "ar",
@@ -47,7 +47,7 @@ function buildListenOptions(language = "en") {
 }
 
 function getClient() {
-  const apiKey = process.env.DEEPGRAM_API_KEY?.trim();
+  const apiKey = getDeepgramApiKey().trim();
   if (!apiKey) throw new Error("Deepgram API key is not configured");
   return new DeepgramClient({ apiKey });
 }
@@ -129,11 +129,4 @@ export async function transcribeRemoteUrl(audioUrl, language = "en") {
   );
 
   return transcriptFromListenResponse(response);
-}
-
-export async function loadApiKey() {
-  const db = getPrisma();
-  const settings = await db.settings.findUnique({ where: { id: "singleton" } });
-  const key = settings?.deepgramApiKey?.trim();
-  if (key) process.env.DEEPGRAM_API_KEY = key;
 }

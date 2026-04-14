@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { homedir } from "node:os";
 
 /**
  * On macOS, the user might select a .app bundle instead of the binary inside.
@@ -36,10 +37,9 @@ function candidateChromePaths() {
     ];
   }
   if (platform === "win32") {
-    const local = process.env.LOCALAPPDATA || "";
-    const programFiles = process.env["ProgramFiles"] || "C:\\Program Files";
-    const programFilesX86 =
-      process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const local = path.join(homedir(), "AppData", "Local");
+    const programFiles = "C:\\Program Files";
+    const programFilesX86 = "C:\\Program Files (x86)";
     return [
       path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
       path.join(programFiles, "Google", "Chrome", "Application", "chrome.exe"),
@@ -90,16 +90,6 @@ export function findInstalledChromiumExecutable() {
  * @returns {{ executable: string | null; label: string }}
  */
 export function resolveRenderBrowserExecutable(settingsRow) {
-  const envPath =
-    process.env.REMOTION_BROWSER_EXECUTABLE?.trim() ||
-    process.env.AUTO_CAPTIONS_BROWSER?.trim();
-  if (envPath) {
-    if (!fs.existsSync(envPath)) {
-      throw new Error(`REMOTION_BROWSER_EXECUTABLE not found: ${envPath}`);
-    }
-    return { executable: envPath, label: `env: ${envPath}` };
-  }
-
   const rawCustom = settingsRow?.chromeExecutablePath?.trim();
   if (rawCustom) {
     const custom = resolveAppBundle(rawCustom);

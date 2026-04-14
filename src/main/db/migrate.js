@@ -1,11 +1,6 @@
-import { app } from "electron";
-import path from "path";
 import { getPrisma } from "./client.js";
 
 export async function runMigrations() {
-  const dbPath = path.join(app.getPath("userData"), "app.db");
-  process.env.DATABASE_URL = `file:${dbPath}`;
-
   const db = getPrisma();
 
   // Create tables manually using raw SQL — avoids shelling out to prisma CLI.
