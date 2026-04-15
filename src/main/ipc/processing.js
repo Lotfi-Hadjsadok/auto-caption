@@ -43,6 +43,16 @@ export function registerProcessingHandlers(mainWindow) {
           });
           if (!project) throw new Error("Project not found");
 
+          const normalizedLanguage = String(language || "")
+            .trim()
+            .toLowerCase()
+            .split(/[-_]/)[0];
+          if (!normalizedLanguage) {
+            throw new Error(
+              "Select a video language before generating captions.",
+            );
+          }
+
           wipeProjectDerivedArtifacts(projectId);
           await db.caption.deleteMany({ where: { projectId } });
           await db.render.deleteMany({ where: { projectId } });
@@ -99,8 +109,8 @@ export function registerProcessingHandlers(mainWindow) {
 
           const transcript =
             transcriptionModel === "whisper"
-              ? await transcribeWithWhisper(audioPath, language)
-              : await transcribeAudio(audioPath, language);
+              ? await transcribeWithWhisper(audioPath, normalizedLanguage)
+              : await transcribeAudio(audioPath, normalizedLanguage);
           const videoDuration = project.duration ?? 0;
           if (
             (!transcript.duration || transcript.duration <= 0) &&
@@ -165,7 +175,7 @@ export function registerProcessingHandlers(mainWindow) {
           });
 
           const resolvedLanguage = normalizeCaptionLanguage(
-            captions.language ?? transcript.language ?? language,
+            captions.language ?? transcript.language ?? normalizedLanguage,
           );
 
           await db.project.update({

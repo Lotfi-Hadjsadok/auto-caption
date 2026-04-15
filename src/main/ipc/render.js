@@ -20,6 +20,15 @@ const RATIO_DIMENSIONS = {
   "4:3": { width: 1440, height: 1080 },
 };
 
+function cloneCustomStylesForRender(raw) {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  try {
+    return JSON.parse(JSON.stringify(raw));
+  } catch {
+    return null;
+  }
+}
+
 export function registerRenderHandlers(mainWindow) {
   const sendJobProgress = (payload) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -117,7 +126,7 @@ export function registerRenderHandlers(mainWindow) {
               videoPath: project.videoPath,
               captions,
               style,
-              customStyles,
+              customStyles: cloneCustomStylesForRender(customStyles),
               outputWidth,
               outputHeight,
               outputPath,

@@ -75,14 +75,23 @@ export function registerProjectHandlers(mainWindow) {
       where: { projectId: id },
       orderBy: { segmentIndex: "asc" },
     });
-    let language = project?.captionLanguage ?? "en";
+    let language = project?.captionLanguage
+      ? String(project.captionLanguage).trim().toLowerCase().split(/[-_]/)[0]
+      : null;
     if (project?.captionsPath && fs.existsSync(project.captionsPath)) {
       try {
         const data = JSON.parse(fs.readFileSync(project.captionsPath, "utf-8"));
-        language = data.language ?? language;
+        const fromFile =
+          data.language != null ? String(data.language).trim() : "";
+        if (fromFile) {
+          language = fromFile.toLowerCase().split(/[-_]/)[0];
+        }
       } catch {
-        /* keep default */
+        /* keep */
       }
+    }
+    if (!language && captions.length > 0) {
+      language = "en";
     }
     return { captions, language };
   });

@@ -65,9 +65,7 @@ export default function Editor() {
   } = useEditorStore();
   const [processing, setProcessing] = useState(false);
   const [processingStage, setProcessingStage] = useState('');
-  const [language, setLanguage] = useState(
-    () => localStorage.getItem('preferredLanguage') || 'en'
-  );
+  const [language, setLanguage] = useState('');
   const [transcriptionModel, setTranscriptionModel] = useState(
     () => localStorage.getItem('preferredModel') || 'deepgram'
   );
@@ -110,18 +108,19 @@ export default function Editor() {
       if (settings?.defaultStyle) {
         setStyle(settings.defaultStyle);
       }
-      if (project?.captionLanguage) {
-        setLanguage(project.captionLanguage);
-      } else if (settings?.defaultCaptionLanguage) {
-        setLanguage(settings.defaultCaptionLanguage);
-      }
       if (!project?.captionLanguage && settings?.defaultTranscriptionModel) {
         setTranscriptionModel(settings.defaultTranscriptionModel);
       }
       if (project.status === 'ready' || project.status === 'done') {
         await loadCaptions(id);
-        const loadedLanguage = useEditorStore.getState().captionLanguage;
-        setLanguage(loadedLanguage);
+        setLanguage(useEditorStore.getState().captionLanguage || '');
+      } else if (project?.captionLanguage) {
+        const lang = String(project.captionLanguage)
+          .trim()
+          .toLowerCase()
+          .split(/[-_]/)[0];
+        setLanguage(lang);
+        useEditorStore.setState({ captionLanguage: lang });
       }
     };
     init();
@@ -142,8 +141,7 @@ export default function Editor() {
         const updated = await refreshProject(id);
         setCurrentProject(updated);
         await loadCaptions(id);
-        const loadedLanguage = useEditorStore.getState().captionLanguage;
-        setLanguage(loadedLanguage);
+        setLanguage(useEditorStore.getState().captionLanguage || '');
       }
       if (data.stage === 'failed') {
         setProcessing(false);
@@ -162,7 +160,29 @@ export default function Editor() {
       project.status,
     );
 
+  const languageSelected = language.trim() !== '';
+  const languageControlsDisabled =
+    processing ||
+    ['extracting', 'transcribing', 'cleaning', 'captioning'].includes(
+      project?.status ?? '',
+    );
+
+  const handleVideoLanguageChange = (nextLanguage) => {
+    setLanguage(nextLanguage);
+    useEditorStore.setState({ captionLanguage: nextLanguage });
+    if (nextLanguage) {
+      localStorage.setItem('preferredLanguage', nextLanguage);
+      api.setCaptionLanguage(id, nextLanguage).catch((err) => {
+        console.error(err);
+      });
+    }
+  };
+
   const handleProcess = async () => {
+    if (!languageSelected) {
+      window.alert('Select a video language before generating captions.');
+      return;
+    }
     if (isReady) {
       const ok = window.confirm(
         'Replace captions and remove exported videos for this project? This cannot be undone.',
@@ -295,6 +315,29 @@ export default function Editor() {
             <p className="text-white/60 text-xs font-medium uppercase tracking-wider">Look &amp; captions</p>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-3 py-3">
+            {project && (
+              <div className="shrink-0 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
+                <label className="flex items-center gap-1.5 text-white/50 text-xs font-medium mb-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  Video language
+                </label>
+                <select
+                  value={language}
+                  onChange={(e) => handleVideoLanguageChange(e.target.value)}
+                  disabled={languageControlsDisabled}
+                  className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white text-sm focus:outline-none focus:border-violet-500 transition-colors disabled:opacity-40 appearance-none cursor-pointer"
+                >
+                  <option value="" disabled className="bg-[#1a1a1a] text-white/60">
+                    Select language…
+                  </option>
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code} className="bg-[#1a1a1a] text-white">
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div
               className={cn(
                 'flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.02]',
@@ -373,32 +416,6 @@ export default function Editor() {
                   <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain border-t border-white/10 px-2 py-2 [scrollbar-width:thin]">
                     <div>
                       <label className="flex items-center gap-1.5 text-white/50 text-xs font-medium mb-1.5">
-                        <Globe className="w-3.5 h-3.5" />
-                        Video language
-                      </label>
-                      <select
-                        value={language}
-                        onChange={(e) => {
-                          const nextLanguage = e.target.value;
-                          setLanguage(nextLanguage);
-                          useEditorStore.setState({ captionLanguage: nextLanguage });
-                          localStorage.setItem('preferredLanguage', nextLanguage);
-                          api.setCaptionLanguage(id, nextLanguage).catch((err) => {
-                            console.error(err);
-                          });
-                        }}
-                        disabled={processing}
-                        className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white text-sm focus:outline-none focus:border-violet-500 transition-colors disabled:opacity-40 appearance-none cursor-pointer"
-                      >
-                        {LANGUAGES.map((l) => (
-                          <option key={l.code} value={l.code} className="bg-[#1a1a1a] text-white">
-                            {l.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="flex items-center gap-1.5 text-white/50 text-xs font-medium mb-1.5">
                         Transcription model
                       </label>
                       <select
@@ -407,7 +424,7 @@ export default function Editor() {
                           setTranscriptionModel(e.target.value);
                           localStorage.setItem('preferredModel', e.target.value);
                         }}
-                        disabled={processing}
+                        disabled={languageControlsDisabled}
                         className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white text-sm focus:outline-none focus:border-violet-500 transition-colors disabled:opacity-40 appearance-none cursor-pointer"
                       >
                         {TRANSCRIPTION_MODELS.map((model) => (
@@ -430,7 +447,7 @@ export default function Editor() {
             {canStartProcess && (
               <Button
                 onClick={handleProcess}
-                disabled={processing}
+                disabled={processing || !languageSelected}
                 variant={isReady ? 'outline' : 'default'}
                 className={
                   isReady

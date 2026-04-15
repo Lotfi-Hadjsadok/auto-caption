@@ -23,7 +23,7 @@ function persistCaptionStyles(next) {
 
 export const useEditorStore = create((set, get) => ({
   captions: [],
-  captionLanguage: "en",
+  captionLanguage: "",
   selectedStyle: "tiktok",
   captionCustomStyles: loadPersistedCaptionStyles(),
   loading: false,
@@ -38,7 +38,7 @@ export const useEditorStore = create((set, get) => ({
     }));
     set({
       captions,
-      captionLanguage: language ?? "en",
+      captionLanguage: language ?? "",
       loading: false,
       projectId,
     });
@@ -138,10 +138,11 @@ export const useEditorStore = create((set, get) => ({
   reset: () =>
     set({
       captions: [],
-      captionLanguage: "en",
+      captionLanguage: "",
       selectedStyle: "tiktok",
       projectId: null,
     }),
 
-  clearCaptions: () => set({ captions: [], captionLanguage: "en" }),
+  clearCaptions: () =>
+    set((s) => ({ captions: [], captionLanguage: s.captionLanguage })),
 }));

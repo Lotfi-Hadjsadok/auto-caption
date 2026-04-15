@@ -5,25 +5,23 @@ import { resolveRemotionCaptionStyles } from '../../lib/captionStyleRemotion.js'
 
 export function BoldStyle({ segment, direction = 'ltr', styleKey = 'bold', customStyles }) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const currentTime = frame / fps;
 
   const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.end);
-  const S = resolveRemotionCaptionStyles(customStyles, styleKey);
+  const S = resolveRemotionCaptionStyles(customStyles, styleKey, width, height);
 
   return (
     <div
       style={{
-        position: 'absolute',
-        bottom: 100,
-        left: 0,
-        right: 0,
+        position: 'relative',
+        width: '100%',
         display: 'flex',
         flexWrap: 'wrap',
         justifyContent: 'center',
         alignItems: 'center',
         gap: '8px 10px',
-        padding: '0 40px',
+        padding: '0 8px',
         direction,
         unicodeBidi: 'plaintext',
       }}

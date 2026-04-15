@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, OffthreadVideo, useCurrentFrame, useVideoConfig } from 'remotion';
 import { captionTextDirection } from '../../src/lib/captionDirection.js';
+import { DEFAULT_CAPTION_STYLES } from '../../src/renderer/lib/captionStyleUtils.js';
 import { LoadGoogleFont } from '../components/LoadGoogleFont.jsx';
 import { TikTokStyle } from './captions/TikTokStyle';
 import { PodcastStyle } from './captions/PodcastStyle';
@@ -28,11 +29,12 @@ export function CaptionedVideo({ videoSrc, captions, style, customStyles }) {
     (s) => currentTime >= s.start && currentTime <= s.end + 0.02,
   );
 
-  const fontId = customStyles?.fontFamily;
+  const mergedLook = { ...DEFAULT_CAPTION_STYLES, ...(customStyles || {}) };
+  const { captionPosition, fontFamily: fontIdForLoader } = mergedLook;
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#000' }}>
-      <LoadGoogleFont fontFamilyId={fontId} />
+      <LoadGoogleFont fontFamilyId={fontIdForLoader} />
       <OffthreadVideo
         src={videoSrc}
         style={{
@@ -43,12 +45,22 @@ export function CaptionedVideo({ videoSrc, captions, style, customStyles }) {
       />
       {activeSegment && (
         <AbsoluteFill style={{ pointerEvents: 'none' }}>
-          <StyleComponent
-            segment={activeSegment}
-            direction={overlayDirection}
-            styleKey={style}
-            customStyles={customStyles}
-          />
+          <div
+            style={{
+              position: 'absolute',
+              left: `${captionPosition.x}%`,
+              top: `${captionPosition.y}%`,
+              transform: 'translate(-50%, -50%)',
+              width: '90%',
+            }}
+          >
+            <StyleComponent
+              segment={activeSegment}
+              direction={overlayDirection}
+              styleKey={style}
+              customStyles={customStyles}
+            />
+          </div>
         </AbsoluteFill>
       )}
     </AbsoluteFill>

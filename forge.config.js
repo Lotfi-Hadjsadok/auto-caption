@@ -5,24 +5,36 @@ const { FuseV1Options, FuseVersion } = require("@electron/fuses");
 module.exports = {
   packagerConfig: {
     asar: {
-      unpack: [
-        "**/generated/prisma-client/**",
-        "**/node_modules/ffmpeg-static/**",
-        "**/node_modules/@ffmpeg-installer/**",
-        "**/node_modules/@remotion/compositor-*/**",
-      ],
+      // @electron/asar passes `unpack` to minimatch — must be a single pattern, not an array.
+      unpack:
+        "{**/generated/prisma-client/**,**/node_modules/ffmpeg-static/**,**/node_modules/@ffmpeg-installer/**,**/node_modules/@remotion/compositor-*/**}",
     },
     extraResource: [path.join(__dirname, "remotion-bundle")],
   },
 
   makers: [
     {
-      name: "@electron-forge/maker-zip",
+      name: "@electron-forge/maker-dmg",
       platforms: ["darwin"],
+    },
+    {
+      name: "@electron-forge/maker-zip",
+      platforms: ["darwin", "win32"],
+    },
+    {
+      name: "@electron-forge/maker-squirrel",
+      config: {
+        name: "auto_captions",
+      },
+      platforms: ["win32"],
     },
   ],
 
   plugins: [
+    {
+      name: "@electron-forge/plugin-auto-unpack-natives",
+      config: {},
+    },
     {
       name: "@electron-forge/plugin-vite",
       config: {

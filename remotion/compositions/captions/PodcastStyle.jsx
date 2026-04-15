@@ -6,22 +6,21 @@ import { resolveRemotionCaptionStyles } from '../../lib/captionStyleRemotion.js'
 
 export function PodcastStyle({ segment, direction = 'ltr', styleKey = 'podcast', customStyles }) {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, width, height } = useVideoConfig();
   const currentTime = frame / fps;
 
   const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.end);
-  const S = resolveRemotionCaptionStyles(customStyles, styleKey);
+  const S = resolveRemotionCaptionStyles(customStyles, styleKey, width, height);
+  const wordFontSize = Math.round(S.fontSize * 0.75);
 
   return (
     <div
       style={{
-        position: 'absolute',
-        bottom: 70,
-        left: 0,
-        right: 0,
+        position: 'relative',
+        width: '100%',
         display: 'flex',
         justifyContent: 'center',
-        padding: '0 60px',
+        padding: '0 8px',
         direction,
         unicodeBidi: 'plaintext',
         textAlign: 'center',
@@ -33,7 +32,7 @@ export function PodcastStyle({ segment, direction = 'ltr', styleKey = 'podcast',
           backdropFilter: 'blur(12px)',
           borderRadius: 16,
           padding: '14px 24px',
-          maxWidth: 760,
+          maxWidth: 'min(760px, 100%)',
           display: 'flex',
           flexWrap: 'wrap',
           gap: '0 8px',
@@ -53,7 +52,7 @@ export function PodcastStyle({ segment, direction = 'ltr', styleKey = 'podcast',
               key={i}
               style={{
                 fontFamily: S.fontFamily,
-                fontSize: S.fontSize,
+                fontSize: wordFontSize,
                 fontWeight: isActive ? 700 : 500,
                 color: isActive ? S.primaryColor : isPast ? hexToRgba(S.textColor, 0.55) : S.textColor,
                 lineHeight: 1.4,

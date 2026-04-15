@@ -1,24 +1,24 @@
 import React from 'react';
+import { useVideoConfig } from 'remotion';
 import { resolveRemotionCaptionStyles } from '../../lib/captionStyleRemotion.js';
 
 const OUTLINE = '-2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 3px 0 #000';
 
 export function MemeStyle({ segment, direction = 'ltr', styleKey = 'meme', customStyles }) {
+  const { width, height } = useVideoConfig();
   const lines = chunkWords(segment.words, 4);
-  const S = resolveRemotionCaptionStyles(customStyles, styleKey);
+  const S = resolveRemotionCaptionStyles(customStyles, styleKey, width, height);
 
   return (
     <div
       style={{
-        position: 'absolute',
-        bottom: 90,
-        left: 0,
-        right: 0,
+        position: 'relative',
+        width: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 6,
-        padding: '0 40px',
+        padding: '0 8px',
         direction,
         unicodeBidi: 'plaintext',
       }}
