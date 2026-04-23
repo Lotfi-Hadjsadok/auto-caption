@@ -2,7 +2,6 @@ import { ipcMain, dialog, shell } from "electron";
 import { getPrisma } from "../db/client.js";
 import { copyVideoToProject, getProjectDir } from "../services/storage.js";
 import { getVideoDuration } from "../services/ffmpeg.js";
-import { findInstalledChromiumExecutable } from "../services/chrome-executable.js";
 import path from "path";
 import fs from "fs";
 import {
@@ -222,28 +221,6 @@ export function registerProjectHandlers(mainWindow) {
     return result.canceled ? null : result.filePaths[0];
   });
 
-  ipcMain.handle("dialog:exportDir", async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: "Select export folder",
-      properties: ["openDirectory"],
-    });
-    return result.canceled ? null : result.filePaths[0];
-  });
-
-  ipcMain.handle("dialog:chromeExecutable", async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: "Select Chromium-based browser (Chrome, Edge, Brave, Chromium)",
-      properties:
-        process.platform === "darwin"
-          ? ["openFile", "treatPackageAsDirectory"]
-          : ["openFile"],
-      ...(process.platform === "win32"
-        ? { filters: [{ name: "Executable", extensions: ["exe"] }] }
-        : {}),
-    });
-    return result.canceled ? null : result.filePaths[0];
-  });
-
   ipcMain.handle("settings:get", async () => {
     const db = getPrisma();
     const row = await db.settings.upsert({
@@ -252,10 +229,7 @@ export function registerProjectHandlers(mainWindow) {
       update: {},
     });
     setApiKeysFromSettingsRow(row);
-    return {
-      ...row,
-      detectedChromePath: findInstalledChromiumExecutable(),
-    };
+    return row;
   });
 
   ipcMain.handle("shell:showItemInFolder", async (_, filePath) => {
@@ -264,7 +238,12 @@ export function registerProjectHandlers(mainWindow) {
 
   ipcMain.handle("settings:update", async (_, data) => {
     const db = getPrisma();
-    const { detectedChromePath: _d, ...persist } = data;
+    const {
+      detectedChromePath: _d,
+      useSystemChromeForRender: _u,
+      chromeExecutablePath: _c,
+      ...persist
+    } = data;
     const row = await db.settings.upsert({
       where: { id: "singleton" },
       create: { id: "singleton", ...persist },

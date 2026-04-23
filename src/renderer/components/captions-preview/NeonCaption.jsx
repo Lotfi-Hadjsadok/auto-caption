@@ -1,44 +1,72 @@
 import React from "react";
-import { DEFAULT_CAPTION_STYLES, getFontFamilyCss, getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { resolveRemotionCaptionStylesWithSource } from "../../lib/captionStyleRemotion.js";
 
-export default function NeonCaption({ segment, currentTime, direction, customStyles = {} }) {
-  const {
-    fontSize = DEFAULT_CAPTION_STYLES.fontSize,
-    primaryColor = DEFAULT_CAPTION_STYLES.primaryColor,
-    highlightColor = DEFAULT_CAPTION_STYLES.highlightColor,
-    textColor = DEFAULT_CAPTION_STYLES.textColor,
-    fontFamily = DEFAULT_CAPTION_STYLES.fontFamily,
-  } = customStyles;
-
-  const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.endTime);
-  const fontFamilyCss = getFontFamilyCss(fontFamily);
+export default function NeonCaption({
+  segment,
+  currentTime,
+  direction,
+  customStyles = {},
+  compositionWidth = 1080,
+  compositionHeight = 1920,
+  outputFrameWidth,
+  outputFrameHeight,
+  styleKey = "neon",
+}) {
+  const end = segment.endTime ?? segment.end;
+  const activeIdx = getActiveWordIndex(segment.words, currentTime, end);
+  const S = resolveRemotionCaptionStylesWithSource(
+    customStyles,
+    styleKey,
+    compositionWidth,
+    compositionHeight,
+    outputFrameWidth,
+    outputFrameHeight,
+  );
 
   return (
     <div
-      className="flex flex-wrap justify-center items-center px-2"
-      style={{ gap: "0 12px", direction, unicodeBidi: "plaintext" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "0 12px",
+        padding: "0 8px",
+        direction,
+        unicodeBidi: "plaintext",
+      }}
     >
-      {segment.words.map((word, index) => {
-        const isActive = index === activeIdx;
+      {segment.words.map((word, i) => {
+        const isActive = i === activeIdx;
         const isHighlight = word.highlight && !isActive;
 
-        const color = isActive ? primaryColor : isHighlight ? highlightColor : `${textColor}d9`;
-        const shadow = isActive
-          ? `0 0 6px ${primaryColor}, 0 0 18px ${primaryColor}99, 0 0 36px ${primaryColor}55`
+        const color = isActive
+          ? S.primaryColor
           : isHighlight
-            ? `0 0 5px ${highlightColor}, 0 0 14px ${highlightColor}99`
-            : `0 0 3px ${textColor}40`;
+            ? S.highlightColor
+            : `${S.textColor}d9`;
+        const glow = isActive
+          ? `0 0 6px ${S.primaryColor}, 0 0 18px ${S.primaryColor}99, 0 0 36px ${S.primaryColor}55`
+          : isHighlight
+            ? `0 0 5px ${S.highlightColor}, 0 0 14px ${S.highlightColor}99`
+            : `0 0 3px ${S.textColor}40`;
 
         return (
           <span
-            key={index}
-            className="inline-block font-black uppercase tracking-wide transition-all duration-75"
+            key={i}
             style={{
-              fontSize,
-              fontFamily: fontFamilyCss,
+              fontFamily: S.fontFamily,
+              fontSize: S.fontSize,
+              fontWeight: 900,
+              textTransform: "uppercase",
+              letterSpacing: "0.025em",
               color,
-              textShadow: shadow,
+              textShadow: glow,
               transform: isActive ? "scale(1.1)" : "scale(1)",
+              display: "inline-block",
             }}
           >
             {word.word}

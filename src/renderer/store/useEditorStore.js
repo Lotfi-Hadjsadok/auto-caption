@@ -1,6 +1,10 @@
 import { create } from "zustand";
 import { api } from "../lib/api";
 import { DEFAULT_CAPTION_STYLES } from "../lib/captionStyleUtils";
+import {
+  normalizeOutputAspectPresetId,
+  OUTPUT_ASPECT_MATCH_ID,
+} from "../lib/outputAspectPresets.js";
 
 function loadPersistedCaptionStyles() {
   try {
@@ -21,11 +25,32 @@ function persistCaptionStyles(next) {
   }
 }
 
+function loadOutputAspectPresetId() {
+  try {
+    const raw = localStorage.getItem("outputAspectPresetId");
+    return normalizeOutputAspectPresetId(raw);
+  } catch {
+    return OUTPUT_ASPECT_MATCH_ID;
+  }
+}
+
+function persistOutputAspectPresetId(id) {
+  try {
+    localStorage.setItem(
+      "outputAspectPresetId",
+      normalizeOutputAspectPresetId(id),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
 export const useEditorStore = create((set, get) => ({
   captions: [],
   captionLanguage: "",
   selectedStyle: "tiktok",
   captionCustomStyles: loadPersistedCaptionStyles(),
+  outputAspectPresetId: loadOutputAspectPresetId(),
   loading: false,
   projectId: null,
 
@@ -51,6 +76,13 @@ export const useEditorStore = create((set, get) => ({
       const captionCustomStyles = { ...s.captionCustomStyles, ...patch };
       persistCaptionStyles(captionCustomStyles);
       return { captionCustomStyles };
+    }),
+
+  setOutputAspectPresetId: (presetId) =>
+    set(() => {
+      const outputAspectPresetId = normalizeOutputAspectPresetId(presetId);
+      persistOutputAspectPresetId(outputAspectPresetId);
+      return { outputAspectPresetId };
     }),
 
   updateWord: async (captionId, wordIdx, patch) => {

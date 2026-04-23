@@ -11,8 +11,6 @@ const defaultSettings = {
   geminiApiKey: null,
   defaultStyle: 'tiktok',
   outputDir: null,
-  useSystemChromeForRender: false,
-  chromeExecutablePath: null,
 };
 
 export default function Settings() {
@@ -51,10 +49,6 @@ export default function Settings() {
       geminiApiKey: keyOrNull('geminiApiKey'),
       defaultStyle: formData.get('defaultStyle'),
       outputDir: formData.get('outputDir') || undefined,
-      useSystemChromeForRender: formData.has('useSystemChromeForRender'),
-      chromeExecutablePath:
-        (formData.get('chromeExecutablePath') || '').toString().trim() ||
-        undefined,
     };
     try {
       const updated = await api.updateSettings(data);
@@ -90,10 +84,9 @@ export default function Settings() {
         )}
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <Tabs defaultValue="ai" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 gap-0.5">
+            <TabsList className="grid w-full grid-cols-2 gap-0.5">
               <TabsTrigger value="ai">AI</TabsTrigger>
               <TabsTrigger value="defaults">Defaults</TabsTrigger>
-              <TabsTrigger value="render">Render</TabsTrigger>
             </TabsList>
 
             <TabsContent value="ai" forceMount className="data-[state=inactive]:hidden">
@@ -188,64 +181,6 @@ export default function Settings() {
                     <option value="neon">Neon</option>
                     <option value="meme">Meme</option>
                   </select>
-                </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="render" forceMount className="data-[state=inactive]:hidden">
-              <div className="flex flex-col gap-4">
-                <label className="flex items-start gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="useSystemChromeForRender"
-                    defaultChecked={Boolean(settings.useSystemChromeForRender)}
-                    className="mt-1 rounded border-white/20"
-                  />
-                  <span>
-                    <span className="text-white text-sm font-medium">
-                      Use an installed Chromium-based browser
-                    </span>
-                    <span className="text-white/40 text-xs block mt-1">
-                      Chrome, Microsoft Edge, Brave, or Chromium — first match on this machine. Safari and Firefox are not supported by Remotion.
-                    </span>
-                  </span>
-                </label>
-                <p className="text-white/35 text-xs -mt-2 pl-7">
-                  Detected:{' '}
-                  <span className="font-mono text-white/55 break-all">
-                    {settings.detectedChromePath || 'none'}
-                  </span>
-                </p>
-                <div>
-                  <label className="text-white/60 text-sm block mb-1.5">
-                    Or custom browser executable path
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      name="chromeExecutablePath"
-                      type="text"
-                      defaultValue={settings.chromeExecutablePath || ''}
-                      placeholder="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-                      className="flex-1 min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-violet-500 transition-colors"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="shrink-0 border-white/20 text-white/80"
-                      onClick={async () => {
-                        const p = await api.selectChromeExecutable();
-                        if (!p) return;
-                        const form = document.querySelector('form');
-                        const input = form?.querySelector('[name="chromeExecutablePath"]');
-                        if (input) input.value = p;
-                      }}
-                    >
-                      Browse…
-                    </Button>
-                  </div>
-                  <p className="text-white/30 text-xs mt-1">
-                    Leave empty to use the toggle above, or Remotion&apos;s downloaded Chrome Headless Shell when both are off.
-                  </p>
                 </div>
               </div>
             </TabsContent>

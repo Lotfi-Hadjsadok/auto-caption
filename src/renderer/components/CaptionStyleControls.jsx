@@ -68,7 +68,7 @@ export default function CaptionStyleControls() {
           </optgroup>
         </select>
         <p className="mt-1.5 text-[10px] text-white/35 leading-snug">
-          Google fonts load when selected; export uses the same family.
+          Google fonts load when selected; preview uses the same family.
         </p>
       </div>
 

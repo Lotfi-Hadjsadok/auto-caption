@@ -133,7 +133,11 @@ export const DEFAULT_CAPTION_STYLES = {
 /** Preview / editor baseline (px); Remotion export scales from this. */
 export const PREVIEW_BASE_FONT_PX = DEFAULT_CAPTION_STYLES.fontSize;
 
-/** Default pixel sizes per visual template at export (1080-class frame). */
+/**
+ * Default export font sizes (px) at the reference frame below. Caption scaling
+ * uses min(width,height) so the same relative size holds for portrait, landscape,
+ * and square outputs.
+ */
 export const STYLE_EXPORT_BASE_FONT = {
   tiktok: 54,
   podcast: 38,

@@ -1,40 +1,74 @@
 import React from "react";
-import { DEFAULT_CAPTION_STYLES, getFontFamilyCss, getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { getActiveWordIndex, hexToRgba } from "../../lib/captionStyleUtils";
+import { resolveRemotionCaptionStylesWithSource } from "../../lib/captionStyleRemotion.js";
 
-export default function SubtitleCaption({ segment, currentTime, direction, customStyles = {} }) {
-  const {
-    fontSize = DEFAULT_CAPTION_STYLES.fontSize,
-    primaryColor = DEFAULT_CAPTION_STYLES.primaryColor,
-    textColor = DEFAULT_CAPTION_STYLES.textColor,
-    fontFamily = DEFAULT_CAPTION_STYLES.fontFamily,
-  } = customStyles;
-
-  const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.endTime);
-  const fontFamilyCss = getFontFamilyCss(fontFamily);
-  const subtitleSize = Math.round(fontSize * 0.75);
+export default function SubtitleCaption({
+  segment,
+  currentTime,
+  direction,
+  customStyles = {},
+  compositionWidth = 1080,
+  compositionHeight = 1920,
+  outputFrameWidth,
+  outputFrameHeight,
+  styleKey = "podcast",
+}) {
+  const end = segment.endTime ?? segment.end;
+  const activeIdx = getActiveWordIndex(segment.words, currentTime, end);
+  const S = resolveRemotionCaptionStylesWithSource(
+    customStyles,
+    styleKey,
+    compositionWidth,
+    compositionHeight,
+    outputFrameWidth,
+    outputFrameHeight,
+  );
+  const wordFontSize = Math.round(S.fontSize * 0.75);
 
   return (
     <div
-      className="flex w-full justify-center px-2"
-      style={{ direction, unicodeBidi: "plaintext", textAlign: "center" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        justifyContent: "center",
+        padding: "0 8px",
+        direction,
+        unicodeBidi: "plaintext",
+        textAlign: "center",
+      }}
     >
       <div
-        className="bg-black/80 backdrop-blur-sm px-5 py-2.5 rounded-2xl flex max-w-lg flex-wrap content-center justify-center gap-x-2 gap-y-0.5 border border-white/10"
-        style={{ direction, unicodeBidi: "plaintext", textAlign: "center" }}
+        style={{
+          background: "rgba(0,0,0,0.8)",
+          backdropFilter: "blur(4px)",
+          border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: 16,
+          padding: "10px 20px",
+          maxWidth: "min(512px, 100%)",
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8px 8px",
+          rowGap: 2,
+          justifyContent: "center",
+          alignContent: "center",
+          direction,
+          unicodeBidi: "plaintext",
+          textAlign: "center",
+        }}
       >
-        {segment.words.map((word, index) => {
-          const isActive = index === activeIdx;
+        {segment.words.map((word, i) => {
+          const isActive = i === activeIdx;
           const isPast = !isActive && currentTime > word.end;
-
           return (
             <span
-              key={index}
-              className="transition-colors duration-75"
+              key={i}
               style={{
-                fontSize: subtitleSize,
-                fontFamily: fontFamilyCss,
+                fontFamily: S.fontFamily,
+                fontSize: wordFontSize,
                 fontWeight: isActive ? 700 : 500,
-                color: isActive ? primaryColor : isPast ? `${textColor}73` : textColor,
+                color: isActive ? S.primaryColor : isPast ? hexToRgba(S.textColor, 0.45) : S.textColor,
+                lineHeight: 1.4,
               }}
             >
               {word.word}

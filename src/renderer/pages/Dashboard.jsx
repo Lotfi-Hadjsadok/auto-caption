@@ -14,8 +14,7 @@ const STATUS_CONFIG = {
   extracting: { label: 'Extracting audio', variant: 'warning', icon: Loader2 },
   transcribing: { label: 'Transcribing', variant: 'warning', icon: Loader2 },
   captioning: { label: 'Building captions', variant: 'warning', icon: Loader2 },
-  ready: { label: 'Ready to render', variant: 'success', icon: CheckCircle },
-  rendering: { label: 'Rendering', variant: 'warning', icon: Loader2 },
+  ready: { label: 'Ready', variant: 'success', icon: CheckCircle },
   done: { label: 'Done', variant: 'success', icon: CheckCircle },
   failed: { label: 'Failed', variant: 'destructive', icon: AlertCircle },
 };
@@ -23,7 +22,7 @@ const STATUS_CONFIG = {
 function ProjectCard({ project, onDelete, onClick }) {
   const config = STATUS_CONFIG[project.status] || STATUS_CONFIG.idle;
   const Icon = config.icon;
-  const isProcessing = ['extracting', 'transcribing', 'captioning', 'rendering'].includes(project.status);
+  const isProcessing = ['extracting', 'transcribing', 'captioning'].includes(project.status);
 
   return (
     <div

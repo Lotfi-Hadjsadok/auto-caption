@@ -1,39 +1,37 @@
 import React from 'react';
-import { Composition, getInputProps } from 'remotion';
-import { CaptionedVideo } from './compositions/CaptionedVideo';
+import { Composition } from 'remotion';
+import { CaptionedVideo } from './compositions/CaptionedVideo.jsx';
 
-export function Root() {
-  const inputProps = getInputProps();
-  const duration = inputProps?.captions?.duration || 60;
-  const fps = 30;
-  const durationInFrames = Math.max(1, Math.ceil(duration * fps));
-
-  return (
-    <Composition
-      id="CaptionedVideo"
-      component={CaptionedVideo}
-      durationInFrames={durationInFrames}
-      fps={fps}
-      width={1080}
-      height={1920}
-      defaultProps={{
-        videoSrc: '',
-        captions: { segments: [], duration: 0, language: 'en', version: 1 },
-        style: 'tiktok',
-        customStyles: null,
-        outputWidth: 1080,
-        outputHeight: 1920,
-      }}
-      calculateMetadata={({ props }) => {
-        const d = props.captions?.duration || 60;
-        const w = Math.max(2, Math.round(Number(props.outputWidth)) || 1080);
-        const h = Math.max(2, Math.round(Number(props.outputHeight)) || 1920);
-        return {
-          durationInFrames: Math.max(1, Math.ceil(d * fps)),
-          width: w,
-          height: h,
-        };
-      }}
-    />
-  );
+/** `??` does not replace NaN — must use Number.isFinite for Remotion metadata. */
+function finiteOr(n, fallback) {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : fallback;
 }
+
+export const Root = () => (
+  <Composition
+    id="CaptionedVideo"
+    component={CaptionedVideo}
+    durationInFrames={900}
+    fps={30}
+    width={1080}
+    height={1920}
+    defaultProps={{
+      videoSrc: '',
+      captions: [],
+      customStyles: {},
+      selectedStyle: 'tiktok',
+      language: 'en',
+      captionPosition: { x: 50, y: 85 },
+      durationInFrames: 900,
+      fps: 30,
+      videoWidth: 1080,
+      videoHeight: 1920,
+    }}
+    calculateMetadata={({ props }) => ({
+      durationInFrames: Math.max(1, Math.floor(finiteOr(props.durationInFrames, 900))),
+      fps: finiteOr(props.fps, 30),
+      width: Math.floor(finiteOr(props.videoWidth, 1080)),
+      height: Math.floor(finiteOr(props.videoHeight, 1920)),
+    })}
+  />
+);

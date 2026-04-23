@@ -1,46 +1,72 @@
 import React from "react";
 import { chunkWords } from "./chunkWords";
-import { DEFAULT_CAPTION_STYLES, getFontFamilyCss } from "../../lib/captionStyleUtils";
+import { resolveRemotionCaptionStylesWithSource } from "../../lib/captionStyleRemotion.js";
 
-export default function MemeCaption({ segment, direction, customStyles = {} }) {
-  const {
-    fontSize = DEFAULT_CAPTION_STYLES.fontSize,
-    highlightColor = DEFAULT_CAPTION_STYLES.highlightColor,
-    textColor = DEFAULT_CAPTION_STYLES.textColor,
-    fontFamily = DEFAULT_CAPTION_STYLES.fontFamily,
-  } = customStyles;
+const OUTLINE = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000";
 
+export default function MemeCaption({
+  segment,
+  direction,
+  customStyles = {},
+  compositionWidth = 1080,
+  compositionHeight = 1920,
+  outputFrameWidth,
+  outputFrameHeight,
+  styleKey = "meme",
+}) {
   const lines = chunkWords(segment.words, 4);
-  const fontFamilyCss = getFontFamilyCss(fontFamily);
-  const outline = `-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000`;
+  const S = resolveRemotionCaptionStylesWithSource(
+    customStyles,
+    styleKey,
+    compositionWidth,
+    compositionHeight,
+    outputFrameWidth,
+    outputFrameHeight,
+  );
 
   return (
     <div
-      className="flex flex-col items-center gap-1 px-2"
-      style={{ direction, unicodeBidi: "plaintext" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 4,
+        padding: "0 8px",
+        direction,
+        unicodeBidi: "plaintext",
+      }}
     >
-      {lines.map((line, lineIndex) => (
+      {lines.map((line, i) => (
         <p
-          key={lineIndex}
-          className="font-black uppercase tracking-wider m-0 flex flex-wrap justify-center gap-x-2"
+          key={i}
           style={{
-            fontSize,
-            fontFamily: fontFamilyCss,
+            fontFamily: S.fontFamily,
+            fontSize: S.fontSize,
+            fontWeight: 900,
+            textTransform: "uppercase",
+            letterSpacing: "0.05em",
+            margin: 0,
             lineHeight: 1.1,
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: "0 8px",
             direction,
             unicodeBidi: "plaintext",
           }}
         >
-          {line.map((word, wordIndex) => (
+          {line.map((w, j) => (
             <span
-              key={wordIndex}
+              key={j}
               style={{
-                color: word.highlight ? highlightColor : textColor,
-                textShadow: outline,
+                color: w.highlight ? S.highlightColor : S.textColor,
+                textShadow: OUTLINE,
               }}
             >
-              {word.word}
-              {word.emoji ? ` ${word.emoji}` : ""}
+              {w.word}
+              {w.emoji ? ` ${w.emoji}` : ""}
             </span>
           ))}
         </p>

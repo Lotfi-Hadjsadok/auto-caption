@@ -1,91 +1,90 @@
-import http from "http";
-import fs from "fs";
-import path from "path";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
 
 /**
- * Serves a single video file over http://127.0.0.1 so Remotion's headless Chrome
- * can load it from an http(s) page. file:// src from an http bundle often hangs (delayRender never clears).
+ * Serves a single local video over http://127.0.0.1 — Remotion's Chromium cannot
+ * use file:// URLs for <Video> (net::ERR_UNKNOWN_URL_SCHEME).
  */
 export function startVideoHttpServer(absoluteVideoPath) {
-  const resolved = path.resolve(absoluteVideoPath);
-  const dir = path.dirname(resolved);
-  const base = path.basename(resolved);
-
-  if (!fs.existsSync(resolved)) {
-    throw new Error(`Video not found: ${resolved}`);
-  }
-
-  const server = http.createServer((req, res) => {
-    const raw = (req.url || "").split("?")[0];
-    const urlPath = decodeURIComponent(raw);
-    const allowed = `/${encodeURIComponent(base)}`;
-    if (urlPath !== allowed && urlPath !== `/${base}`) {
-      res.writeHead(404).end();
+  return new Promise((resolve, reject) => {
+    const resolved = path.resolve(absoluteVideoPath);
+    if (!fs.existsSync(resolved)) {
+      reject(new Error(`Video not found: ${resolved}`));
       return;
     }
 
-    const stat = fs.statSync(resolved);
-    const size = stat.size;
-    const type = "video/mp4";
-
-    if (req.method === "HEAD") {
-      res.writeHead(200, {
-        "Content-Length": size,
-        "Content-Type": type,
-        "Accept-Ranges": "bytes",
-      });
-      res.end();
-      return;
-    }
-
-    if (req.method !== "GET") {
-      res.writeHead(405).end();
-      return;
-    }
-
-    const range = req.headers.range;
-    if (range) {
-      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
-      if (match) {
-        const start = match[1] ? parseInt(match[1], 10) : 0;
-        const end = match[2] ? parseInt(match[2], 10) : size - 1;
-        const safeStart = Math.min(Math.max(0, start), size - 1);
-        const safeEnd = Math.min(Math.max(safeStart, end), size - 1);
-        const chunk = safeEnd - safeStart + 1;
-        res.writeHead(206, {
-          "Content-Range": `bytes ${safeStart}-${safeEnd}/${size}`,
-          "Accept-Ranges": "bytes",
-          "Content-Length": chunk,
-          "Content-Type": type,
-        });
-        fs.createReadStream(resolved, { start: safeStart, end: safeEnd }).pipe(
-          res,
-        );
+    const server = http.createServer((req, res) => {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        res.writeHead(405);
+        res.end();
         return;
       }
-    }
 
-    res.writeHead(200, {
-      "Content-Length": size,
-      "Content-Type": type,
-      "Accept-Ranges": "bytes",
+      const stat = fs.statSync(resolved);
+      const fileSize = stat.size;
+      const range = req.headers.range;
+
+      if (range) {
+        const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+        if (!m) {
+          res.writeHead(416);
+          res.end();
+          return;
+        }
+        let start = m[1] ? parseInt(m[1], 10) : 0;
+        let end = m[2] ? parseInt(m[2], 10) : fileSize - 1;
+        if (Number.isNaN(start)) start = 0;
+        if (Number.isNaN(end) || end >= fileSize) end = fileSize - 1;
+        if (start > end) {
+          res.writeHead(416);
+          res.end();
+          return;
+        }
+        const chunkSize = end - start + 1;
+        res.writeHead(206, {
+          "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": chunkSize,
+          "Content-Type": "video/mp4",
+          "Cache-Control": "no-store",
+        });
+        if (req.method === "HEAD") {
+          res.end();
+          return;
+        }
+        fs.createReadStream(resolved, { start, end }).pipe(res);
+      } else {
+        res.writeHead(200, {
+          "Content-Length": fileSize,
+          "Content-Type": "video/mp4",
+          "Accept-Ranges": "bytes",
+          "Cache-Control": "no-store",
+        });
+        if (req.method === "HEAD") {
+          res.end();
+          return;
+        }
+        fs.createReadStream(resolved).pipe(res);
+      }
     });
-    fs.createReadStream(resolved).pipe(res);
-  });
 
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
+    server.on("error", reject);
     server.listen(0, "127.0.0.1", () => {
       const addr = server.address();
       const port = typeof addr === "object" && addr ? addr.port : 0;
-      const url = `http://127.0.0.1:${port}/${encodeURIComponent(base)}`;
-      resolve({
-        url,
-        close: () =>
-          new Promise((res) => {
-            server.close(() => res());
-          }),
-      });
+      const url = `http://127.0.0.1:${port}/source.mp4`;
+      resolve({ server, url });
     });
+  });
+}
+
+export function stopVideoHttpServer(server) {
+  return new Promise((resolve) => {
+    if (!server) {
+      resolve();
+      return;
+    }
+    server.close(() => resolve());
   });
 }

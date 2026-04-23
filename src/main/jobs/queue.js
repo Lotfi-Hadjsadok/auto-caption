@@ -51,5 +51,4 @@ class JobQueue {
   }
 }
 
-export const renderQueue = new JobQueue(1);
 export const processingQueue = new JobQueue(1);

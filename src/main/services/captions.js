@@ -128,8 +128,7 @@ export function loadCaptionsFile(filePath) {
 }
 
 /**
- * Rebuild the Remotion captions.json payload from DB rows so the file stays in sync
- * with edits (render pipeline reads captionsPath, not the DB).
+ * Rebuild the captions.json payload from DB rows so the file stays in sync with edits.
  */
 export function buildCaptionsPayloadFromDb(project, captionRows) {
   const segments = captionRows.map((row, i) => {
@@ -149,7 +148,7 @@ export function buildCaptionsPayloadFromDb(project, captionRows) {
   });
 
   let version = 1;
-  /** Prefer project video language so export/remotion RTL matches the editor language. */
+  /** Prefer project video language so stored captions RTL matches the editor language. */
   const projectLang = project.captionLanguage
     ? normalizeCaptionLanguage(project.captionLanguage)
     : null;

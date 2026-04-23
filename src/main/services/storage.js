@@ -18,10 +18,6 @@ export function projectFilePath(projectId, filename) {
   return path.join(getProjectDir(projectId), filename);
 }
 
-export function renderFilePath(projectId, renderId) {
-  return path.join(getRendersDir(projectId), `${renderId}.mp4`);
-}
-
 export async function copyVideoToProject(projectId, sourcePath) {
   const dest = projectFilePath(projectId, "source.mp4");
   await fs.promises.copyFile(sourcePath, dest);

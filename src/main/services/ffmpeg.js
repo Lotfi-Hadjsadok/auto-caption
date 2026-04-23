@@ -3,9 +3,16 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { app } from "electron";
-import ffmpegStatic from "ffmpeg-static";
 
-const require = createRequire(import.meta.url);
+/**
+ * `ffmpeg-static` is a Vite external and is loaded at runtime. Anchoring
+ * `require` to `app.getAppPath()` matches packaged layout (`app.asar` or
+ * `.asar.unpacked` root with `node_modules/`) — not the bundle file path
+ * from `import.meta.url`, which can miss `node_modules` in production.
+ */
+const requireFfmpegStatic = createRequire(
+  path.join(app.getAppPath(), "package.json"),
+);
 
 /**
  * electron-packager puts unpacked deps next to app.asar; spawning from inside
@@ -17,25 +24,58 @@ function unpackedAsarBinaryPath(filePath) {
   return filePath.replace(/app\.asar(?=[/\\]|$)/g, "app.asar.unpacked");
 }
 
-function ffmpegInstallerPath() {
+/**
+ * Shipped: binary from `extraResources` / Forge `extraResource` → `ffmpeg` under
+ * `process.resourcesPath`. Development only: `ffmpeg-static` in node_modules.
+ */
+function ffmpegStaticPath() {
   try {
-    return require("@ffmpeg-installer/ffmpeg").path;
+    const p = requireFfmpegStatic("ffmpeg-static");
+    return typeof p === "string" ? p : null;
   } catch {
     return null;
   }
 }
 
-/**
- * Shipped app users get ffmpeg from @ffmpeg-installer (per-platform binary in
- * node_modules) or ffmpeg-static as last resort — no manual install.
- */
 function ffmpegBin() {
-  const installer = unpackedAsarBinaryPath(ffmpegInstallerPath());
-  if (installer && existsSync(installer)) return installer;
+  const packagedFallbacks = [];
 
-  const staticPath = unpackedAsarBinaryPath(
-    typeof ffmpegStatic === "string" ? ffmpegStatic : null,
-  );
+  if (app.isPackaged) {
+    const appPath = app.getAppPath();
+    const appUnpackedRoot = appPath.includes("app.asar")
+      ? appPath.replace(/app\.asar(?=[/\\]|$)/g, "app.asar.unpacked")
+      : appPath;
+
+    packagedFallbacks.push(
+      path.join(
+        process.resourcesPath,
+        "app.asar.unpacked",
+        "node_modules",
+        "ffmpeg-static",
+        "ffmpeg",
+      ),
+      path.join(
+        process.resourcesPath,
+        "app.asar.unpacked",
+        "node_modules",
+        "ffmpeg-static",
+        "ffmpeg.exe",
+      ),
+      path.join(appUnpackedRoot, "node_modules", "ffmpeg-static", "ffmpeg"),
+      path.join(appUnpackedRoot, "node_modules", "ffmpeg-static", "ffmpeg.exe"),
+    );
+
+    const candidates = [
+      path.join(process.resourcesPath, "ffmpeg"),
+      path.join(process.resourcesPath, "ffmpeg.exe"),
+      ...packagedFallbacks,
+    ];
+    for (const p of candidates) {
+      if (existsSync(p)) return p;
+    }
+  }
+
+  const staticPath = unpackedAsarBinaryPath(ffmpegStaticPath());
   if (staticPath && existsSync(staticPath)) return staticPath;
 
   const devHint =
@@ -120,73 +160,69 @@ export async function getVideoDuration(videoPath) {
   return hours * 3600 + minutes * 60 + seconds;
 }
 
-/**
- * Parse WxH from `ffmpeg -i` output. Avoid matching fourcc hex like 0x31637661.
- */
-function parseVideoDimensionsFromFfmpegOutput(text) {
-  const lines = text.split("\n");
-  for (const line of lines) {
-    if (!line.includes("Video:")) continue;
-    if (/Video:\s*none/i.test(line)) continue;
-
-    const matches = [...line.matchAll(/\b(\d{3,5})x(\d{3,5})\b/g)];
-    for (const m of matches) {
-      const idx = m.index ?? 0;
-      const beforeWindow = line.slice(Math.max(0, idx - 2), idx);
-      if (beforeWindow.endsWith("0x")) continue;
-
-      const width = parseInt(m[1], 10);
-      const height = parseInt(m[2], 10);
-      if (width < 64 || height < 64 || width > 16384 || height > 16384) {
-        continue;
-      }
-      return { width, height };
-    }
-  }
-  return null;
+/** True if a video stream is HEVC / H.265 (common on iPhone; frame extraction can stutter). */
+export function inspectTextUsesHevcVideo(text) {
+  return /\bVideo:\s+(hevc|h265)\b/i.test(text);
 }
 
-export async function getVideoDimensions(videoPath) {
+export async function isHevcVideoFile(videoPath) {
   const text = await ffmpegInspectOutput(videoPath);
-  const parsed = parseVideoDimensionsFromFfmpegOutput(text);
-  if (!parsed) {
-    throw new Error(
-      "Could not read video dimensions (ffmpeg reported no WxH for this file)",
-    );
-  }
-  let w = parsed.width;
-  let h = parsed.height;
+  return inspectTextUsesHevcVideo(text);
+}
 
-  const rotateMeta = text.match(/rotate\s*:\s*(-?\d+)/i);
-  const rotateDeg = rotateMeta ? parseInt(rotateMeta[1], 10) : 0;
-  const displayRotMatch = text.match(
-    /rotation of\s+(-?\d+(?:\.\d+)?)\s+degrees/i,
-  );
-  const displayRotDeg = displayRotMatch
-    ? Math.round(parseFloat(displayRotMatch[1]))
+/**
+ * Decode HEVC (incl. 10‑bit / wide gamut) to H.264 yuv420p so Remotion’s
+ * OffthreadVideo compositor gets a seek‑friendly stream.
+ */
+export function transcodeHevcToH264ForRemotion(inputPath, outputPath) {
+  return runFfmpeg([
+    "-y",
+    "-i",
+    inputPath,
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0?",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "fast",
+    "-crf",
+    "16",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-movflags",
+    "+faststart",
+    outputPath,
+  ]);
+}
+
+export async function getVideoMetadata(videoPath) {
+  const text = await ffmpegInspectOutput(videoPath);
+
+  const durationMatch = text.match(/Duration:\s*(\d+):(\d+):(\d+\.\d+)/);
+  const duration = durationMatch
+    ? parseInt(durationMatch[1], 10) * 3600 +
+      parseInt(durationMatch[2], 10) * 60 +
+      parseFloat(durationMatch[3])
     : 0;
 
-  const r = [90, -90, 270, -270].includes(rotateDeg)
-    ? rotateDeg
-    : [90, -90, 270, -270].includes(displayRotDeg)
-      ? displayRotDeg
-      : 0;
+  // Match resolution like "1920x1080" or "1080x1920" from the Video stream line
+  const videoLine = text.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
+  const videoWidth = videoLine ? parseInt(videoLine[1], 10) : 1080;
+  const videoHeight = videoLine ? parseInt(videoLine[2], 10) : 1920;
 
-  if (r !== 0 && w > h) {
-    [w, h] = [h, w];
-  }
+  // Match fps — prefer the explicit "X fps" annotation
+  const fpsMatch = text.match(/(\d+(?:\.\d+)?)\s+fps/);
+  const sourceFps = fpsMatch ? parseFloat(fpsMatch[1]) : 30;
+  // Smart default: use 60fps if source is high-frame-rate, 30fps otherwise
+  const recommendedFps = sourceFps >= 50 ? 60 : 30;
 
-  return { width: w, height: h };
-}
-
-export function scaleDimensionsPreservingAspect(width, height, maxLong = 1920) {
-  const long = Math.max(width, height);
-  const scale = long > maxLong ? maxLong / long : 1;
-  let w = Math.round(width * scale);
-  let h = Math.round(height * scale);
-  if (w % 2) w += 1;
-  if (h % 2) h += 1;
-  return { width: Math.max(2, w), height: Math.max(2, h) };
+  return { duration, videoWidth, videoHeight, sourceFps, recommendedFps };
 }
 
 export function extractThumbnail(videoPath, outputPath) {

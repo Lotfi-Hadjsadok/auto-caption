@@ -43,18 +43,8 @@ const api = {
   getProcessingStatus: (projectId) =>
     ipcRenderer.invoke("processing:getStatus", projectId),
 
-  // Render
-  startRender: (projectId, style, ratio, customStyles) =>
-    ipcRenderer.invoke("render:start", projectId, style, ratio, customStyles),
-  cancelRender: (renderId) => ipcRenderer.invoke("render:cancel", renderId),
-  getRenders: (projectId) => ipcRenderer.invoke("render:getAll", projectId),
-  exportRender: (renderId, destDir) =>
-    ipcRenderer.invoke("render:export", renderId, destDir),
-
   // Dialogs
   selectVideo: () => ipcRenderer.invoke("dialog:video"),
-  selectExportDir: () => ipcRenderer.invoke("dialog:exportDir"),
-  selectChromeExecutable: () => ipcRenderer.invoke("dialog:chromeExecutable"),
 
   // Settings
   getSettings: () => ipcRenderer.invoke("settings:get"),
@@ -70,10 +60,30 @@ const api = {
     ipcRenderer.on("job:progress", listener);
     return () => ipcRenderer.removeListener("job:progress", listener);
   },
-  onRenderLog: (cb) => {
+
+  // Render
+  getVideoMetadata: (projectId) =>
+    ipcRenderer.invoke("render:getVideoMetadata", projectId),
+  selectOutputDir: () => ipcRenderer.invoke("render:selectOutputDir"),
+  startRender: (projectId, options) =>
+    ipcRenderer.invoke("render:start", projectId, options),
+  cancelRender: (renderId) => ipcRenderer.invoke("render:cancel", renderId),
+  getLatestRender: (projectId) =>
+    ipcRenderer.invoke("render:getLatest", projectId),
+  onRenderProgress: (cb) => {
     const listener = (_, data) => cb(data);
-    ipcRenderer.on("job:render-log", listener);
-    return () => ipcRenderer.removeListener("job:render-log", listener);
+    ipcRenderer.on("render:progress", listener);
+    return () => ipcRenderer.removeListener("render:progress", listener);
+  },
+  onRenderDone: (cb) => {
+    const listener = (_, data) => cb(data);
+    ipcRenderer.on("render:done", listener);
+    return () => ipcRenderer.removeListener("render:done", listener);
+  },
+  onRenderFailed: (cb) => {
+    const listener = (_, data) => cb(data);
+    ipcRenderer.on("render:failed", listener);
+    return () => ipcRenderer.removeListener("render:failed", listener);
   },
 };
 

@@ -1,53 +1,66 @@
 import React from "react";
-import { DEFAULT_CAPTION_STYLES, getFontFamilyCss, contrastColor, getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { resolveRemotionCaptionStylesWithSource } from "../../lib/captionStyleRemotion.js";
 
-export default function ViralCaption({ segment, currentTime, direction, customStyles = {} }) {
-  const {
-    fontSize = DEFAULT_CAPTION_STYLES.fontSize,
-    primaryColor = DEFAULT_CAPTION_STYLES.primaryColor,
-    highlightColor = DEFAULT_CAPTION_STYLES.highlightColor,
-    textColor = DEFAULT_CAPTION_STYLES.textColor,
-    fontFamily = DEFAULT_CAPTION_STYLES.fontFamily,
-  } = customStyles;
-
-  const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.endTime);
-  const fontFamilyCss = getFontFamilyCss(fontFamily);
-  const activeTextColor = contrastColor(primaryColor);
+export default function ViralCaption({
+  segment,
+  currentTime,
+  direction,
+  customStyles = {},
+  compositionWidth = 1080,
+  compositionHeight = 1920,
+  outputFrameWidth,
+  outputFrameHeight,
+  styleKey = "tiktok",
+}) {
+  const end = segment.endTime ?? segment.end;
+  const activeIdx = getActiveWordIndex(segment.words, currentTime, end);
+  const S = resolveRemotionCaptionStylesWithSource(
+    customStyles,
+    styleKey,
+    compositionWidth,
+    compositionHeight,
+    outputFrameWidth,
+    outputFrameHeight,
+  );
 
   return (
     <div
-      className="flex flex-wrap justify-center items-center px-2"
-      style={{ gap: "0 10px", rowGap: 6, direction, unicodeBidi: "plaintext" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "0 10px",
+        padding: "0 8px",
+        rowGap: 6,
+        direction,
+        unicodeBidi: "plaintext",
+      }}
     >
-      {segment.words.map((word, index) => {
-        const isActive = index === activeIdx;
+      {segment.words.map((word, i) => {
+        const isActive = i === activeIdx;
         const isHighlight = word.highlight && !isActive;
 
         return (
           <span
-            key={index}
-            className="inline-block font-black uppercase tracking-wide leading-tight transition-all duration-75"
+            key={i}
             style={{
-              fontSize,
-              fontFamily: fontFamilyCss,
-              ...(isActive
-                ? {
-                    background: primaryColor,
-                    color: activeTextColor,
-                    padding: "2px 10px",
-                    borderRadius: 8,
-                    transform: "scale(1.1)",
-                    textShadow: "none",
-                  }
-                : isHighlight
-                  ? {
-                      color: highlightColor,
-                      textShadow: "2px 2px 8px rgba(0,0,0,0.9)",
-                    }
-                  : {
-                      color: textColor,
-                      textShadow: "2px 2px 8px rgba(0,0,0,0.9)",
-                    }),
+              fontFamily: S.fontFamily,
+              fontSize: S.fontSize,
+              fontWeight: 900,
+              textTransform: "uppercase",
+              letterSpacing: "0.025em",
+              display: "inline-block",
+              lineHeight: 1.25,
+              padding: isActive ? "2px 10px" : 0,
+              borderRadius: 8,
+              backgroundColor: isActive ? S.primaryColor : "transparent",
+              color: isActive ? S.activeTextColor : isHighlight ? S.highlightColor : S.textColor,
+              transform: isActive ? "scale(1.1)" : "scale(1)",
+              textShadow: isActive ? "none" : "2px 2px 8px rgba(0,0,0,0.9)",
             }}
           >
             {word.word}

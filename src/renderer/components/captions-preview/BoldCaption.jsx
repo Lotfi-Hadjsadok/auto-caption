@@ -1,56 +1,79 @@
 import React from "react";
-import { DEFAULT_CAPTION_STYLES, getFontFamilyCss, contrastColor, getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { getActiveWordIndex } from "../../lib/captionStyleUtils";
+import { resolveRemotionCaptionStylesWithSource } from "../../lib/captionStyleRemotion.js";
 
-export default function BoldCaption({ segment, currentTime, direction, customStyles = {} }) {
-  const {
-    fontSize = DEFAULT_CAPTION_STYLES.fontSize,
-    primaryColor = DEFAULT_CAPTION_STYLES.primaryColor,
-    highlightColor = DEFAULT_CAPTION_STYLES.highlightColor,
-    textColor = DEFAULT_CAPTION_STYLES.textColor,
-    fontFamily = DEFAULT_CAPTION_STYLES.fontFamily,
-  } = customStyles;
-
-  const activeIdx = getActiveWordIndex(segment.words, currentTime, segment.endTime);
-  const fontFamilyCss = getFontFamilyCss(fontFamily);
-  const activeTextColor = contrastColor(primaryColor);
+export default function BoldCaption({
+  segment,
+  currentTime,
+  direction,
+  customStyles = {},
+  compositionWidth = 1080,
+  compositionHeight = 1920,
+  outputFrameWidth,
+  outputFrameHeight,
+  styleKey = "bold",
+}) {
+  const end = segment.endTime ?? segment.end;
+  const activeIdx = getActiveWordIndex(segment.words, currentTime, end);
+  const S = resolveRemotionCaptionStylesWithSource(
+    customStyles,
+    styleKey,
+    compositionWidth,
+    compositionHeight,
+    outputFrameWidth,
+    outputFrameHeight,
+  );
 
   return (
     <div
-      className="flex flex-wrap justify-center items-center px-2 gap-1.5"
-      style={{ direction, unicodeBidi: "plaintext" }}
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 6,
+        padding: "0 8px",
+        direction,
+        unicodeBidi: "plaintext",
+      }}
     >
-      {segment.words.map((word, index) => {
-        const isActive = index === activeIdx;
+      {segment.words.map((word, i) => {
+        const isActive = i === activeIdx;
         const isHighlight = word.highlight && !isActive;
+
+        let bg = `${S.textColor}1a`;
+        let color = S.textColor;
+        let borderColor = `${S.textColor}33`;
+
+        if (isActive) {
+          bg = S.primaryColor;
+          color = S.activeTextColor;
+          borderColor = S.primaryColor;
+        } else if (isHighlight) {
+          bg = `${S.highlightColor}26`;
+          color = S.highlightColor;
+          borderColor = `${S.highlightColor}80`;
+        }
 
         return (
           <span
-            key={index}
-            className="inline-block font-black uppercase tracking-wide rounded-md px-2 py-0.5 border transition-all duration-75"
+            key={i}
             style={{
-              fontSize,
-              fontFamily: fontFamilyCss,
-              ...(isActive
-                ? {
-                    background: primaryColor,
-                    color: activeTextColor,
-                    borderColor: primaryColor,
-                    transform: "scale(1.1)",
-                    textShadow: "none",
-                  }
-                : isHighlight
-                  ? {
-                      color: highlightColor,
-                      borderColor: `${highlightColor}80`,
-                      background: `${highlightColor}26`,
-                      textShadow: "1px 1px 5px rgba(0,0,0,0.8)",
-                    }
-                  : {
-                      color: textColor,
-                      borderColor: `${textColor}33`,
-                      background: `${textColor}1a`,
-                      textShadow: "1px 1px 5px rgba(0,0,0,0.8)",
-                    }),
+              fontFamily: S.fontFamily,
+              fontSize: S.fontSize,
+              fontWeight: 900,
+              textTransform: "uppercase",
+              letterSpacing: "0.025em",
+              color,
+              background: bg,
+              border: `1px solid ${borderColor}`,
+              borderRadius: 6,
+              padding: "2px 8px",
+              display: "inline-block",
+              transform: isActive ? "scale(1.1)" : "scale(1)",
+              textShadow: isActive ? "none" : "1px 1px 5px rgba(0,0,0,0.8)",
             }}
           >
             {word.word}

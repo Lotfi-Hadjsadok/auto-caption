@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { captionTextDirection } from "../../lib/captionDirection.js";
 import { useEditorStore } from "../store/useEditorStore";
 import ViralCaption from "./captions-preview/ViralCaption";
@@ -16,12 +16,37 @@ const TOP_UI_ZONE = 14;
 /** Vertical range where short-form captions are usually placed (center of band ~75%). */
 const CAPTION_BAND = { top: 58, bottom: 94 };
 
-export default function CaptionPreview({ captions, currentTime, style, language }) {
+export default function CaptionPreview({
+  captions,
+  currentTime,
+  style,
+  language,
+  /** Export pixel size (chosen frame). When set, font is resolved at this output then scaled into the preview box. */
+  outputFrameWidth,
+  outputFrameHeight,
+}) {
   const captionCustomStyles = useEditorStore((s) => s.captionCustomStyles);
   const setCaptionCustomStyles = useEditorStore((s) => s.setCaptionCustomStyles);
 
   const containerRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [frameSize, setFrameSize] = useState({ w: 1080, h: 1920 });
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setFrameSize({
+        w: Math.max(2, Math.round(r.width)),
+        h: Math.max(2, Math.round(r.height)),
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const position = captionCustomStyles.captionPosition ?? { x: 50, y: 85 };
 
@@ -36,11 +61,20 @@ export default function CaptionPreview({ captions, currentTime, style, language 
 
   const direction = captionTextDirection(language);
 
+  const styleKey =
+    style === "podcast" || style === "bold" || style === "neon" || style === "meme"
+      ? style
+      : "tiktok";
   const sharedProps = {
     segment: activeSegment,
     currentTime,
     direction,
     customStyles: captionCustomStyles,
+    compositionWidth: frameSize.w,
+    compositionHeight: frameSize.h,
+    outputFrameWidth,
+    outputFrameHeight,
+    styleKey,
   };
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));

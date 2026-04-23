@@ -78,3 +78,18 @@ input, textarea {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+
+/* Export panel: bundling / prepare phase (no numeric progress yet) */
+@keyframes export-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.export-indeterminate-fill {
+  width: 42%;
+  animation: export-indeterminate 1.15s ease-in-out infinite;
+}

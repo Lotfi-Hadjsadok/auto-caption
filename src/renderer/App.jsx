@@ -2,7 +2,6 @@ import React from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
-import Export from './pages/Export';
 import Settings from './pages/Settings';
 import { cn } from './lib/utils';
 
@@ -24,7 +23,6 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/editor/:id" element={<Editor />} />
-            <Route path="/export/:id" element={<Export />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </div>
